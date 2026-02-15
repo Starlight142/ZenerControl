@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zener Control - PC Stats</title>
+    <link rel="icon" type="image/png" href="/icon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-weight: 700;
+            margin-bottom: 2rem;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-header {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #334155;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .process-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .process-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .process-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .process-name {
+            font-weight: 600;
+        }
+
+        .process-meta {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .btn-kill {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.75rem;
+            transition: background-color 0.2s;
+        }
+
+        .btn-kill:hover {
+            background-color: #dc2626;
+        }
+
+        /* Settings Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin: 1rem 0;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+        }
+
+        .btn-settings {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            color: #94a3b8;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <button class="btn-settings" onclick="openSettings()">⚙️</button>
+    <h1>Zener Control Panel</h1>
+
+    <div class="dashboard">
+        <!-- CPU Card -->
+        <div class="card">
+            <div class="stat-header">CPU Usage</div>
+            <div class="stat-value" id="cpu-val">0%</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="cpu-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- RAM Card -->
+        <div class="card">
+            <div class="stat-header">RAM Usage</div>
+            <div class="stat-value" id="ram-val">0%</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="ram-bar" style="width: 0%; background-color: var(--success);"></div>
+            </div>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem; color: #94a3b8;" id="ram-details">
+                0 GB / 0 GB
+            </div>
+        </div>
+
+        <!-- Processes Card -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="stat-header">Top Processes (CPU)</div>
+            <ul class="process-list" id="process-list">
+                <!-- Items populated via JS -->
+                <li class="process-item" style="justify-content: center; color: #64748b;">Loading processes...</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <h2>Discord Integration</h2>
+            <div class="input-group">
+                <label>Application ID (Optional)</label>
+                <input type="text" id="discord-id" placeholder="Paste ID to enable Rich Presence...">
+                <p style="font-size: 0.8rem; color: #64748b; margin-top: 5px;">
+                    Required for live CPU/RAM stats in Discord. <br>
+                    Leave empty if you only want the phone controller.
+                </p>
+            </div>
+            <button class="btn-kill" style="background: var(--accent); width: 100%;"
+                onclick="saveSettings()">Save</button>
+            <button class="btn-kill" style="background: transparent; margin-top: 10px; width: 100%;"
+                onclick="closeSettings()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const cpuVal = document.getElementById('cpu-val');
+        const cpuBar = document.getElementById('cpu-bar');
+        const ramVal = document.getElementById('ram-val');
+        const ramBar = document.getElementById('ram-bar');
+        const ramDetails = document.getElementById('ram-details');
+        const processList = document.getElementById('process-list');
+        const modal = document.getElementById('settings-modal');
+
+        function openSettings() { modal.style.display = 'flex'; }
+        function closeSettings() { modal.style.display = 'none'; }
+
+        async function saveSettings() {
+            const id = document.getElementById('discord-id').value;
+            if (!id) return alert("Please enter an ID");
+
+            try {
+                const res = await fetch('/api/discord/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ client_id: id })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Connected! Check your Discord status.");
+                    closeSettings();
+                } else {
+                    alert("Failed to connect. Check ID.");
+                }
+            } catch (e) {
+                alert("Error: " + e);
+            }
+        }
+
+        // Connect to WebSocket
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            updateStats(data);
+        };
+
+        function updateStats(data) {
+            // Update CPU
+            cpuVal.textContent = `${data.cpu.toFixed(1)}%`;
+            cpuBar.style.width = `${data.cpu}%`;
+
+            // Update RAM
+            ramVal.textContent = `${data.ram.percent.toFixed(1)}%`;
+            ramBar.style.width = `${data.ram.percent}%`;
+
+            const usedGB = (data.ram.used / (1024 ** 3)).toFixed(2);
+            const totalGB = (data.ram.total / (1024 ** 3)).toFixed(2);
+            ramDetails.textContent = `${usedGB} GB / ${totalGB} GB`;
+        }
+
+        // Fetch processes every 2 seconds separately via API to avoid WS overhead if list is huge
+        // Actually, let's just fetch it periodically
+        async function fetchProcesses() {
+            try {
+                const res = await fetch('/api/processes?limit=10');
+                const processes = await res.json();
+                renderProcesses(processes);
+            } catch (e) {
+                console.error("Failed to fetch processes", e);
+            }
+        }
+
+        function renderProcesses(processes) {
+            processList.innerHTML = '';
+            processes.forEach(p => {
+                const li = document.createElement('li');
+                li.className = 'process-item';
+                li.innerHTML = `
+                    <div class="process-info">
+                        <span class="process-name">${p.name} (PID: ${p.pid})</span>
+                        <span class="process-meta">CPU: ${p.cpu_percent ? p.cpu_percent.toFixed(1) : 0}% | MEM: ${p.memory_percent ? p.memory_percent.toFixed(1) : 0}%</span>
+                    </div>
+                    <button class="btn-kill" onclick="killProcess(${p.pid}, '${p.name}')">Task Kill</button>
+                `;
+                processList.appendChild(li);
+            });
+        }
+
+        async function killProcess(pid, name) {
+            if (!confirm(`Are you sure you want to kill ${name} (PID: ${pid})?`)) return;
+
+            try {
+                const res = await fetch(`/api/kill/${pid}`, { method: 'POST' });
+                const result = await res.json();
+                if (result.success) {
+                    alert(`Killed process ${pid}`);
+                    fetchProcesses(); // refresh list immediately
+                } else {
+                    alert(`Failed to kill process: ${result.message}`);
+                }
+            } catch (e) {
+                alert(`Error killing process: ${e}`);
+            }
+        }
+
+        setInterval(fetchProcesses, 3000);
+        fetchProcesses();
+    </script>
+</body>
+
+</html>
